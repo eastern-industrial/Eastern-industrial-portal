@@ -609,13 +609,21 @@ body{background:var(--grey)}</style>
       var sent = document.getElementById('nsent'); sent.textContent = ''; var out = document.getElementById('nout'); out.hidden = true;
       var rec = { note_date: new Date().toISOString().slice(0, 10), note_type: f.type.value, factory_id: f.fid.value.trim(), from_id: (S.vuser && S.vuser.u) || '', from_name: (S.vuser && (S.vuser.cn || S.vuser.u)) || '', client_id: cl ? cl.client_id : '', client_name: cl ? cl.name : '', note_text: f.text.value.trim(), sent_at: new Date().toISOString() };
       var finishCopy = function (why) { if (why) sent.textContent = why; out.hidden = false; var ta = document.getElementById('ntxt'); ta.value = t; wireCopy(t, ta); };
-      if (S.xdb && S.xuser) { (async function () { var uid = await S.xuser.id(); if (!uid) throw 0; var ref = S.xdb.doc('inbox/' + uid), sn = await ref.get(), items = (sn.exists && sn.data().items) || []; rec.nid = 'N' + Date.now().toString(36); items.push(rec); await ref.set({ uid: uid, name: rec.from_name, items: items }); })().then(function () { sent.textContent = 'تم إرسال ملاحظتك لمديرة المشروع ✓'; f.text.value = ''; f.fid.value = ''; }, function () { finishCopy('تعذر الإرسال المباشر من هذا الحساب. انسخي النص أدناه وأرسليه لمديرة المشروع.'); }); }
-      else if (/^https?:$/.test(location.protocol)) {
-        fetch('https://formsubmit.co/ajax/' + NOTE_MAIL, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ _subject: 'ملاحظة جديدة من عميل — بوابة المعلومات الصناعية', _template: 'table', _captcha: 'false', الجهة: rec.client_name || '—', المرسل: rec.from_name || '—', النوع: rec.note_type, المصنع: rec.factory_id || '—', الملاحظة: rec.note_text, التاريخ: rec.note_date }) })
-          .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || j.success === 'false' || j.success === false) throw 0; }); })
-          .then(function () { sent.textContent = 'تم إرسال ملاحظتك لمديرة المشروع ✓'; f.text.value = ''; f.fid.value = ''; }, function () { finishCopy('تعذر الإرسال المباشر. انسخي النص أدناه وأرسليه لمديرة المشروع.'); });
-      }
-      else finishCopy('الإرسال المباشر غير متاح في هذا الرابط. انسخي النص أدناه وأرسليه لمديرة المشروع.');
+      var btn = f.querySelector('button'), done = function () { if (btn) btn.disabled = false; };
+      var ok = function () { done(); sent.textContent = 'تم إرسال ملاحظتك لمديرة المشروع ✓'; f.text.value = ''; f.fid.value = ''; };
+      var fail = function (why) { done(); finishCopy('تعذر الإرسال المباشر' + (why ? ' (' + why + ')' : '') + '. انسخي النص أدناه وأرسليه لمديرة المشروع.'); };
+      var timeout = function (ms) { return new Promise(function (_, rj) { setTimeout(function () { rj({ message: 'انتهت المهلة' }); }, ms); }); };
+      if (btn) btn.disabled = true; sent.textContent = 'جارٍ الإرسال…';
+      try {
+        if (S.xdb && S.xuser) {
+          Promise.race([(async function () { var uid = await S.xuser.id(); if (!uid) throw { message: 'تعذر تحديد الحساب' }; var ref = S.xdb.doc('inbox/' + uid), sn = await ref.get(), items = (sn.exists && sn.data().items) || []; rec.nid = 'N' + Date.now().toString(36); items.push(rec); await ref.set({ uid: uid, name: rec.from_name, items: items }); })(), timeout(20000)]).then(ok, function (er) { fail(er && (er.message || er.code)); });
+        } else if (/^https?:$/.test(location.protocol)) {
+          var ac = window.AbortController ? new AbortController() : null; setTimeout(function () { if (ac) ac.abort(); }, 20000);
+          fetch('https://formsubmit.co/ajax/' + NOTE_MAIL, { method: 'POST', signal: ac ? ac.signal : undefined, headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ _subject: 'ملاحظة جديدة من عميل — بوابة المعلومات الصناعية', _template: 'table', _captcha: 'false', الجهة: rec.client_name || '—', المرسل: rec.from_name || '—', النوع: rec.note_type, المصنع: rec.factory_id || '—', الملاحظة: rec.note_text, التاريخ: rec.note_date }) })
+            .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || j.success === 'false' || j.success === false) throw { message: (j && j.message) || ('رمز ' + r.status) }; }); })
+            .then(ok, function (er) { fail(er && er.name === 'AbortError' ? 'انتهت المهلة' : er && er.message); });
+        } else { done(); finishCopy('الإرسال المباشر غير متاح في هذا الرابط. انسخي النص أدناه وأرسليه لمديرة المشروع.'); }
+      } catch (er) { fail(er && er.message); }
     };
     function wireCopy(t, ta) {
       document.getElementById('ncp').onclick = function () { var m = document.getElementById('nmsg'); try { navigator.clipboard.writeText(t).then(function () { m.textContent = 'تم النسخ'; }, function () { ta.select(); m.textContent = 'حددي النص وانسخيه يدويًا'; }); } catch (er) { ta.select(); m.textContent = 'حددي النص وانسخيه يدويًا'; } };
