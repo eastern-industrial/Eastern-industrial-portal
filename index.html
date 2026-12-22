@@ -444,6 +444,9 @@ body.sidecol aside.side{overflow:visible}
 .ccard .clogo,.ccard .mono{height:96px}
 .ccard .clogo img{max-height:76px}
 
+.fc-soc{display:inline-flex;gap:.35rem;flex-wrap:wrap;align-items:center}
+.fc-m li .fc-soc a.soc{width:1.8rem;height:1.8rem}
+
 body{background:var(--grey)}</style>
 <div id="lg" dir="rtl" lang="ar"><div class="card">
 <button type="button" class="lang lg-lang" id="langbtn2">English</button><div id="loginbox"><svg class="logo lg-logo" viewBox="0 0 48 48" role="img" aria-label="شعار بوابة المعلومات الصناعية"><rect width="48" height="48" rx="8"/><path class="r" d="M9 35V24l8-5v5l8-5v5l8-5V11h6v24z"/><g class="w"><rect x="12" y="28" width="4" height="3"/><rect x="20" y="28" width="4" height="3"/><rect x="28" y="28" width="4" height="3"/></g><rect class="b" x="9" y="37.5" width="30" height="2"/></svg><h1>بوابة المعلومات الصناعية</h1><p>المنطقة الشرقية — المملكة العربية السعودية</p><label class="f">الإيميل<input id="le" type="email" dir="ltr" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="username"></label><label class="f">كلمة المرور<input id="lp" type="password" dir="ltr" autocapitalize="off" autocorrect="off" autocomplete="current-password"></label><button id="lb">دخول</button><div id="lm" class="msg" role="status"></div><p id="lfp" class="muted" style="font-size:.75rem;margin-top:.6rem" dir="ltr"></p></div>
@@ -727,6 +730,12 @@ body{background:var(--grey)}</style>
     YouTube: '<rect x="2.5" y="5.5" width="19" height="13" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 9.2v5.6l4.8-2.8z"/>',
     link: '<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3A4 4 0 0011 18.7l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'
   };
+  function cardLinks(f) {
+    var w = String(f.website || '').trim(), h = '';
+    if (/^https?:\/\//i.test(w)) h += '<a class="soc" href="' + esc(w) + '" target="_blank" rel="noopener noreferrer" dir="ltr" title="الموقع الإلكتروني" aria-label="الموقع الإلكتروني"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg></a>';
+    h += socialLinks(f);
+    return h || '<span class="muted">—</span>';
+  }
   function socialLinks(f) {
     var urls = String(f.social || '').split(/\s+/).filter(function (u) { return /^https?:\/\//i.test(u); });
     return urls.map(function (u) { var name = ''; SOC.some(function (s) { if (s[0].test(u)) { name = s[1]; return true; } }); var host = u; try { host = new URL(u).hostname.replace(/^www\./, ''); } catch (e) {} var label = name || host;
@@ -1193,7 +1202,7 @@ body{background:var(--grey)}</style>
         var LG = logoOf(f), lgo = LG ? '<img class="fc-logo" src="' + LG + '" alt="شعار ' + esc(L.nameEn(f) || L.nameAr(f)) + '">' : '';
         var ph = (!f.photo && LG) ? '<div class="fc-img lgbg">' + lgo + '</div>' : lgo + (f.photo ? '<img class="fc-img" loading="lazy" src="' + f.photo + '" alt="' + esc(L.nameAr(f) || L.nameEn(f)) + '">' : '<div class="fc-img ph" aria-hidden="true"><span>' + esc((L.nameEn(f) || L.nameAr(f) || '?').trim().charAt(0).toUpperCase()) + '</span></div>');
         return '<article class="fcard">' + ph + '<label class="fc-cmp"><input type="checkbox" data-cmp="' + id + '"' + (cmp.indexOf(f.factory_id) >= 0 ? ' checked' : '') + '> قارن</label><div class="fc-top"><span class="fc-id" dir="ltr">' + id + '</span>' + (f.operating_status ? '<span class="fc-op">' + esc(f.operating_status) + '</span>' : '') + (own ? chip(st) : '') + '</div><h3>' + esc(L.nameAr(f) || L.nameEn(f)) + '</h3>' + (L.nameAr(f) && L.nameEn(f) ? '<p class="en" dir="ltr">' + esc(L.nameEn(f)) + '</p>' : '') +
-          '<ul class="fc-m"><li><i>المدينة</i>' + esc(c ? c.city_ar : '—') + (f.industrial_area ? ' · ' + esc(f.industrial_area) : '') + '</li><li><i>القطاع</i>' + esc(sn) + (an ? ' · ' + esc(an) : '') + '</li>' + (f.owner_company ? '<li><i>الشركة الأم</i>' + esc(f.owner_company) + '</li>' : '') + '</ul>' + (f.photo && f.photo_source ? '<p class="fc-cr">الصورة: ' + esc(f.photo_source) + '</p>' : '') + '<a class="fc-go" href="#f-' + id + '" data-go="f/' + id + '">عرض التفاصيل ‹</a>' + (adm ? ' <button type="button" class="sec fc-ed" data-fe="' + id + '">تعديل</button>' : '') + '</article>'; };
+          '<ul class="fc-m"><li><i>المدينة</i>' + esc(c ? c.city_ar : '—') + '</li><li><i>القطاع الأساسي</i>' + esc(sn) + '</li><li><i>القطاع الفرعي</i>' + (an ? esc(an) : '—') + '</li><li><i>مواقع التواصل</i><span class="fc-soc">' + cardLinks(f) + '</span></li></ul>' + (f.photo && f.photo_source ? '<p class="fc-cr">الصورة: ' + esc(f.photo_source) + '</p>' : '') + '<a class="fc-go" href="#f-' + id + '" data-go="f/' + id + '">عرض التفاصيل ‹</a>' + (adm ? ' <button type="button" class="sec fc-ed" data-fe="' + id + '">تعديل</button>' : '') + '</article>'; };
       if (ST.view !== 'table') t.innerHTML = list.length ? '<div class="fcards">' + slice.map(cardH).join('') + '</div>' : '<div class="empty">لا توجد نتائج مطابقة.</div>'; else
       t.innerHTML = list.length ? '<div class="twrap"><table class="t wide"><thead><tr>' + cols.map(function (x) { return '<th scope="col" data-k="' + x[0] + '">' + x[1] + '</th>'; }).join('') + (adm ? '<th scope="col"></th>' : '') + '</tr></thead><tbody>' +
         slice.map(function (f) { return '<tr>' + cols.map(function (x) { return td(x[0], f); }).join('') + (adm ? '<td><button type="button" class="sec" data-fe="' + esc(f.factory_id) + '">تعديل</button></td>' : '') + '</tr>'; }).join('') + '</tbody></table></div>' : '<div class="empty">لا توجد نتائج مطابقة.</div>';
