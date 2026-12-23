@@ -559,6 +559,14 @@ nav.topnav>a,nav.topnav details>summary{font-size:.82rem;padding:.45rem .45rem}
 header.top .top-in{gap:.8rem}
 nav.topnav{flex-wrap:nowrap}
 header.top .tools .who .nm,header.top .tools .who>span{display:none}
+header.top .brandrow{flex:none}
+header.top .tools{margin-inline-start:auto}
+nav.topnav{flex:1 1 auto}
+@media(max-width:1500px){
+ header.top .top-in{flex-wrap:wrap;row-gap:.2rem}
+ nav.topnav{order:3;flex:1 1 100%;justify-content:flex-start;border-top:1px solid var(--line);padding-top:.25rem;overflow:visible}
+}
+@media(max-width:700px){nav.topnav{overflow-x:auto;flex-wrap:nowrap}nav.topnav .pop{position:fixed;inset-inline:1rem;top:auto}}
 
 body{background:var(--grey)}</style>
 <div id="lg" dir="rtl" lang="ar"><div class="card">
