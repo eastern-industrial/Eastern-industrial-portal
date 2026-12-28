@@ -744,6 +744,13 @@ main#app .nx-h h2{font-size:32px;margin:0}.nx-h p{margin:4px 0 0;color:var(--ink
 .fc-cmp{position:static;margin-inline-start:auto;box-shadow:none;background:var(--bluegrey-l);border:1px solid var(--line);color:var(--title)}
 .fc-media .fc-logo{inset-block-start:auto;inset-block-end:.5rem;inset-inline-end:.5rem;max-width:40%;max-height:38px}
 .fc-media .fc-img.lgbg .fc-logo{position:static;max-width:70%;max-height:78%}
+
+.srt{display:inline-flex;align-items:center;gap:.4rem;font-size:.85rem;color:var(--ink-2)}
+.srt select{min-height:36px;border:1px solid var(--inp);border-radius:8px;background:var(--paper);color:var(--ink);font:inherit;padding:.2rem .5rem}
+.fc-comp{display:flex;align-items:center;gap:.5rem;font-size:.76rem;color:var(--ink-2)}
+.fc-bar{flex:1;height:6px;border-radius:4px;background:var(--line);overflow:hidden;display:block}
+.fc-bar i{display:block;height:100%;background:var(--navy-2)}
+.fc-comp b{color:var(--title);font-variant-numeric:tabular-nums}
 </style>
 <div id="lg" dir="rtl" lang="ar" class=""><canvas id="lgsc" aria-hidden="true" width="1369" height="973"></canvas><div class="card">
 <button type="button" class="lang lg-lang" id="langbtn2" aria-label="Switch to English">English</button><div id="loginbox"><svg class="logo lg-logo" viewBox="0 0 48 48" role="img" aria-label="شعار بوابة المعلومات الصناعية"><rect width="48" height="48" rx="8"></rect><path class="r" d="M9 35V24l8-5v5l8-5v5l8-5V11h6v24z"></path><g class="w"><rect x="12" y="28" width="4" height="3"></rect><rect x="20" y="28" width="4" height="3"></rect><rect x="28" y="28" width="4" height="3"></rect></g><rect class="b" x="9" y="37.5" width="30" height="2"></rect></svg><h1>بوابة المعلومات الصناعية</h1><p>المنطقة الشرقية — المملكة العربية السعودية</p><label class="f">الإيميل<input id="le" type="email" dir="ltr" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="username" value=""></label><label class="f">كلمة المرور<input id="lp" type="password" dir="ltr" autocapitalize="off" autocorrect="off" autocomplete="current-password" value=""><button type="button" id="lpv" aria-label="إظهار كلمة المرور" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></button></label><button id="lb">دخول</button><div id="lm" class="msg" role="status"></div><p id="lfp" class="muted" style="font-size:.75rem;margin-top:.6rem" dir="ltr">رمز النسخة: 22DE25A5-3</p></div>
@@ -1488,7 +1495,7 @@ main#app .nx-h h2{font-size:32px;margin:0}.nx-h p{margin:4px 0 0;color:var(--ink
   var VLAB = { 'Verified': ['V', 'Verified'], 'Partially Verified': ['P', 'Partially'], 'Unverified': ['U', 'Unverified'], 'Not Available': ['N', 'Not Available'], 'Requires Update': ['R', 'Requires Update'], 'Pending Research': ['N', 'Pending'] };
   function vchip(s) { var v = VLAB[s] || ['N', s]; return '<span class="vc ' + v[0] + '">' + v[1] + '</span>'; }
   var DIRCOLS = [['id', 'رقم المصنع'], ['name', 'اسم المصنع'], ['city', 'المدينة'], ['area', 'المنطقة الصناعية'], ['sector', 'القطاع'], ['owner', 'الشركة الأم'], ['op', 'حالة التشغيل'], ['ver', 'التحقق'], ['src', 'المصادر'], ['soc', 'مواقع التواصل'], ['upd', 'آخر تحديث'], ['cmp', 'مقارنة']];
-  var dirState = { tab: 'f', seg: '', f: {}, q: '', pg: 1, view: 'cards' };
+  var dirState = { tab: 'f', seg: '', f: {}, q: '', pg: 1, view: 'cards', sort: '' };
 
   function directory() {
     var pub = visible(), LOC = idx(S.data.locations, 'location_id'), SEC = idx(S.data.sectors, 'sector_id'), SRCI = idx(S.data.sources, 'source_id'), ST = dirState, own = !!S.vowner, adm = role() === 'admin';
@@ -1572,7 +1579,15 @@ main#app .nx-h h2{font-size:32px;margin:0}.nx-h p{margin:4px 0 0;color:var(--ink
         case 'cmp': return '<td><label><input type="checkbox" data-cmp="' + esc(f.factory_id) + '"' + (cmp.indexOf(f.factory_id) >= 0 ? ' checked' : '') + ' style="min-width:0"> <span class="muted">إضافة</span></label></td>';
       } return '<td></td>';
     }
-    function listNow() { return pub.filter(match); }
+    function comp(f) { var c = LOC[f.location_id], ok = [!!(L.nameAr(f) && L.nameEn(f)), !!c, fMain(f) !== 'غير محدد', !!f.activity_desc_ar, !!f.owner_company, !!f.website, !!f.social, !!f.operating_status, !!f.industrial_area, (evBy[f.factory_id] || []).length > 0]; return Math.round(ok.filter(Boolean).length * 10); }
+    function listNow() {
+      var l = pub.filter(match), s = ST.sort, nm = function (f) { return L.nameAr(f) || L.nameEn(f) || ''; };
+      if (s === 'name') l = l.slice().sort(function (a, b) { return nm(a).localeCompare(nm(b), 'ar'); });
+      else if (s === 'city') l = l.slice().sort(function (a, b) { return ((LOC[a.location_id] || {}).city_ar || '~').localeCompare((LOC[b.location_id] || {}).city_ar || '~', 'ar') || nm(a).localeCompare(nm(b), 'ar'); });
+      else if (s === 'upd') l = l.slice().sort(function (a, b) { return String(b.last_updated || b.collected_date || '').localeCompare(String(a.last_updated || a.collected_date || '')); });
+      else if (s === 'full') l = l.slice().sort(function (a, b) { return comp(b) - comp(a) || nm(a).localeCompare(nm(b), 'ar'); });
+      return l;
+    }
     function drawTable() {
       var list = listNow(), per = ST.view === 'table' ? 10 : 12, pages = Math.max(1, Math.ceil(list.length / per)); if (ST.pg > pages) ST.pg = pages;
       var from = (ST.pg - 1) * per, slice = list.slice(from, from + per), cols = colsNow();
@@ -1582,7 +1597,7 @@ main#app .nx-h h2{font-size:32px;margin:0}.nx-h p{margin:4px 0 0;color:var(--ink
         var LG = logoOf(f), lgo = LG ? '<img class="fc-logo" src="' + LG + '" alt="شعار ' + esc(L.nameEn(f) || L.nameAr(f)) + '">' : '';
         var ph = (!f.photo && LG) ? '<div class="fc-img lgbg">' + lgo + '</div>' : lgo + (f.photo ? '<img class="fc-img" loading="lazy" src="' + f.photo + '" alt="' + esc(L.nameAr(f) || L.nameEn(f)) + '">' : '<div class="fc-img ph" aria-hidden="true"><span>' + esc((L.nameEn(f) || L.nameAr(f) || '?').trim().charAt(0).toUpperCase()) + '</span></div>');
         return '<article class="fcard"><div class="fc-media">' + ph + '</div><div class="fc-top"><span class="fc-id" dir="ltr">' + id + '</span>' + (f.operating_status ? '<span class="fc-op">' + esc(f.operating_status) + '</span>' : '') + (own ? chip(st) : '') + '<label class="fc-cmp"><input type="checkbox" data-cmp="' + id + '"' + (cmp.indexOf(f.factory_id) >= 0 ? ' checked' : '') + '> قارن</label></div><h3>' + esc(L.nameAr(f) || L.nameEn(f)) + '</h3>' + (L.nameAr(f) && L.nameEn(f) ? '<p class="en" dir="ltr">' + esc(L.nameEn(f)) + '</p>' : '') +
-          '<ul class="fc-m"><li><i>المدينة</i>' + esc(c ? c.city_ar : '—') + '</li><li><i>القطاع الأساسي</i>' + esc(sn) + '</li><li><i>القطاع الفرعي</i>' + (an ? esc(an) : '—') + '</li><li><i>مواقع التواصل</i><span class="fc-soc">' + cardLinks(f) + '</span></li></ul>' + (f.photo && f.photo_source ? '<p class="fc-cr">الصورة: ' + esc(f.photo_source) + '</p>' : '') + '<a class="fc-go" href="#f-' + id + '" data-go="f/' + id + '">عرض التفاصيل ‹</a>' + (adm ? ' <button type="button" class="sec fc-ed" data-fe="' + id + '">تعديل</button>' : '') + '</article>'; };
+          '<div class="fc-comp" title="نسبة الحقول المعبّأة من 10 حقول أساسية. لا تعني التوثيق"><span>اكتمال الحقول</span><span class="fc-bar"><i style="width:' + comp(f) + '%"></i></span><b>' + comp(f) + '%</b></div><ul class="fc-m"><li><i>المدينة</i>' + esc(c ? c.city_ar : '—') + '</li><li><i>القطاع الأساسي</i>' + esc(sn) + '</li><li><i>القطاع الفرعي</i>' + (an ? esc(an) : '—') + '</li><li><i>مواقع التواصل</i><span class="fc-soc">' + cardLinks(f) + '</span></li></ul>' + (f.photo && f.photo_source ? '<p class="fc-cr">الصورة: ' + esc(f.photo_source) + '</p>' : '') + '<a class="fc-go" href="#f-' + id + '" data-go="f/' + id + '">عرض التفاصيل ‹</a>' + (adm ? ' <button type="button" class="sec fc-ed" data-fe="' + id + '">تعديل</button>' : '') + '</article>'; };
       if (ST.view !== 'table') t.innerHTML = list.length ? '<div class="fcards">' + slice.map(cardH).join('') + '</div>' : '<div class="empty">لا توجد نتائج مطابقة.</div>'; else
       t.innerHTML = list.length ? '<div class="twrap"><table class="t wide"><thead><tr>' + cols.map(function (x) { return '<th scope="col" data-k="' + x[0] + '">' + x[1] + '</th>'; }).join('') + (adm ? '<th scope="col"></th>' : '') + '</tr></thead><tbody>' +
         slice.map(function (f) { return '<tr>' + cols.map(function (x) { return td(x[0], f); }).join('') + (adm ? '<td><button type="button" class="sec" data-fe="' + esc(f.factory_id) + '">تعديل</button></td>' : '') + '</tr>'; }).join('') + '</tbody></table></div>' : '<div class="empty">لا توجد نتائج مطابقة.</div>';
@@ -1604,7 +1619,7 @@ main#app .nx-h h2{font-size:32px;margin:0}.nx-h p{margin:4px 0 0;color:var(--ink
     function drawBody() {
       var b = document.getElementById('tabbody');
       if (ST.tab === 'log') { b.innerHTML = logHtml(); return; } if (ST.tab === 'dup') { b.innerHTML = dupHtml(); return; }
-      b.innerHTML = '<div class="tbar"><strong id="cnt">المصانع</strong><div class="vtog" role="group" aria-label="طريقة العرض"><button type="button" data-view="cards" aria-pressed="' + (ST.view !== 'table') + '">▦ بطاقات</button><button type="button" data-view="table" aria-pressed="' + (ST.view === 'table') + '">☰ جدول</button></div><div class="acts"><span class="colwrap"><button type="button" id="colbtn" aria-expanded="false">▦ الأعمدة</button><div class="colmenu" id="colmenu" hidden>' +
+      b.innerHTML = '<div class="tbar"><strong id="cnt">المصانع</strong><label class="srt"><span>الترتيب</span><select id="srt" data-sort="1"><option value="">الافتراضي</option><option value="name"' + (ST.sort === 'name' ? ' selected' : '') + '>الاسم</option><option value="city"' + (ST.sort === 'city' ? ' selected' : '') + '>المدينة</option><option value="upd"' + (ST.sort === 'upd' ? ' selected' : '') + '>الأحدث تحديثًا</option><option value="full"' + (ST.sort === 'full' ? ' selected' : '') + '>الأكثر اكتمالًا</option></select></label><div class="vtog" role="group" aria-label="طريقة العرض"><button type="button" data-view="cards" aria-pressed="' + (ST.view !== 'table') + '">▦ بطاقات</button><button type="button" data-view="table" aria-pressed="' + (ST.view === 'table') + '">☰ جدول</button></div><div class="acts"><span class="colwrap"><button type="button" id="colbtn" aria-expanded="false">▦ الأعمدة</button><div class="colmenu" id="colmenu" hidden>' +
         DIRCOLS.filter(function (c) { return c[0] !== 'id' && (c[0] !== 'ver' || own); }).map(function (c) { return '<label><input type="checkbox" data-col="' + c[0] + '"' + (hid.indexOf(c[0]) < 0 ? ' checked' : '') + '> ' + c[1] + '</label>'; }).join('') + '</div></span><button type="button" class="pri" id="cpmail">✉ نسخ للإيميل</button><button type="button" id="cpimg">نسخ كصورة</button><button type="button" id="xl">↓ تنزيل Excel</button>' + (adm ? '<a class="abtn" href="#entry" data-go="entry">+ إضافة مصنع</a>' : '') + '</div></div><div id="tbl"></div><div class="pgr" id="pgr"></div>';
       drawTable();
     }
@@ -1635,6 +1650,7 @@ main#app .nx-h h2{font-size:32px;margin:0}.nx-h p{margin:4px 0 0;color:var(--ink
     app.oninput = function (e) { if (e.target.id === 'fsearch') { ST.q = e.target.value; ST.pg = 1; drawTable(); } };
     app.onchange = function (e) {
       var T = e.target, k = T.getAttribute && T.getAttribute('data-f');
+      if (T.id === 'srt') { ST.sort = T.value; ST.pg = 1; drawTable(); return; }
       if (k) { ST.f[k] = T.value; ST.pg = 1; drawTable(); return; }
       var c = T.getAttribute && T.getAttribute('data-col'); if (c) { hid = hid.filter(function (x) { return x !== c; }); if (!T.checked) hid.push(c); try { localStorage.setItem('pcols', JSON.stringify(hid)); } catch (er) {} drawTable(); return; }
       var cid = T.getAttribute && T.getAttribute('data-cmp'); if (!cid) return;
