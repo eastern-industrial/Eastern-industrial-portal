@@ -751,6 +751,27 @@ main#app .nx-h h2{font-size:32px;margin:0}.nx-h p{margin:4px 0 0;color:var(--ink
 .fc-bar{flex:1;height:6px;border-radius:4px;background:var(--line);overflow:hidden;display:block}
 .fc-bar i{display:block;height:100%;background:var(--navy-2)}
 .fc-comp b{color:var(--title);font-variant-numeric:tabular-nums}
+
+
+/* تخفيف الازدحام في دليل المصانع */
+#kp.kgrid{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:14px}
+#kp .kcard{padding:9px 12px;border-radius:10px}
+#kp .kcard .l{font-size:11.5px} #kp .kcard .n{font-size:21px;margin:2px 0 0} #kp .kcard .s{display:none}
+@media(max-width:1100px){#kp.kgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.fmoreb{background:transparent;border:1px dashed var(--inp);border-radius:8px;color:var(--navy-2);min-height:40px;padding:0 12px;font-size:12.5px;cursor:pointer}
+.fchips.fmore{margin-top:-4px}
+.tmore{position:relative;display:inline-block}
+.tmore summary{list-style:none;cursor:pointer;border:1px solid var(--line);background:var(--paper);border-radius:8px;min-height:40px;padding:0 12px;display:inline-flex;align-items:center;font-size:13px;color:var(--ink)}
+.tmore summary::-webkit-details-marker{display:none}
+.tmore .tmenu{position:absolute;inset-inline-start:0;top:calc(100% + 4px);z-index:30;background:var(--paper);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(11,42,74,.15);padding:6px;display:flex;flex-direction:column;gap:4px;min-width:170px}
+.tmore .tmenu button{text-align:start;background:transparent;border:0;border-radius:6px;padding:8px 10px;color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+.tmore .tmenu button:hover{background:var(--bluegrey-l)}
+.fcard{padding:.85rem;gap:.35rem}
+.fc-media .fc-img.ph{aspect-ratio:21/8;font-size:1.6rem}
+.fc-media .fc-img{aspect-ratio:16/8}
+.fcard h3{font-size:.98rem;line-height:1.5}
+
+.fc-cmp{padding:2px 7px;font-size:.72rem}.fc-top{gap:.3rem}
 </style>
 <div id="lg" dir="rtl" lang="ar" class=""><canvas id="lgsc" aria-hidden="true" width="1369" height="973"></canvas><div class="card">
 <button type="button" class="lang lg-lang" id="langbtn2" aria-label="Switch to English">English</button><div id="loginbox"><svg class="logo lg-logo" viewBox="0 0 48 48" role="img" aria-label="شعار بوابة المعلومات الصناعية"><rect width="48" height="48" rx="8"></rect><path class="r" d="M9 35V24l8-5v5l8-5v5l8-5V11h6v24z"></path><g class="w"><rect x="12" y="28" width="4" height="3"></rect><rect x="20" y="28" width="4" height="3"></rect><rect x="28" y="28" width="4" height="3"></rect></g><rect class="b" x="9" y="37.5" width="30" height="2"></rect></svg><h1>بوابة المعلومات الصناعية</h1><p>المنطقة الشرقية — المملكة العربية السعودية</p><label class="f">الإيميل<input id="le" type="email" dir="ltr" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="username" value=""></label><label class="f">كلمة المرور<input id="lp" type="password" dir="ltr" autocapitalize="off" autocorrect="off" autocomplete="current-password" value=""><button type="button" id="lpv" aria-label="إظهار كلمة المرور" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></button></label><button id="lb">دخول</button><div id="lm" class="msg" role="status"></div><p id="lfp" class="muted" style="font-size:.75rem;margin-top:.6rem" dir="ltr">رمز النسخة: 22DE25A5-3</p></div>
@@ -1518,11 +1539,13 @@ main#app .nx-h h2{font-size:32px;margin:0}.nx-h p{margin:4px 0 0;color:var(--ink
     }
     var h = '<h1>دليل المصانع</h1>' + (own ? '<p class="lead">Verified = مؤكدة بمصدر موثوق · Partially = بعض التفاصيل تحتاج تحقق · Unverified = بانتظار التأكيد · كل معلومة مرتبطة بمصدرها وتاريخ الوصول إليها</p>' : '<p class="lead">كل معلومة مرتبطة بمصدرها وتاريخ الوصول إليها.</p>');
     if (own) h += '<div class="seg" id="seg" role="tablist" aria-label="حالة التحقق"></div>';
-    h += '<div class="fchips" id="fch">' + filterDefs().map(function (d) {
+    var FP = ['c', 'd', 'o', 's'], FD = filterDefs(), xOpen = FD.some(function (d) { return FP.indexOf(d[0]) < 0 && ST.f[d[0]]; });
+    var fchip = function (d) {
       var dis = d[0] === 'y';
       return '<label class="fchip"><span>' + d[1] + ':</span><select data-f="' + d[0] + '"' + (dis ? ' disabled title="لم تُجمع هذه البيانات بعد"' : '') + '><option value="">الكل</option>' + d[2].map(function (x) { return '<option value="' + esc(x[0]) + '"' + (ST.f[d[0]] === x[0] ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</select></label>';
-    }).join('') + '<button type="button" class="fclear" id="fclr">مسح الفلاتر</button></div>' +
-      '<p class="hint">✎ اضغط على رقم المصنع لفتح بطاقته الكاملة: البيانات الأساسية، النشاط، الملكية، والمصادر.</p><div id="fed"></div><div class="kgrid" id="kp"></div>' +
+    };
+    h += '<div class="fchips" id="fch">' + FD.filter(function (d) { return FP.indexOf(d[0]) >= 0; }).map(fchip).join('') + '<button type="button" class="fmoreb" id="fmoreb" aria-expanded="' + xOpen + '">' + (xOpen ? 'فلاتر أقل ▴' : 'المزيد من الفلاتر ▾') + '</button><button type="button" class="fclear" id="fclr">مسح الفلاتر</button></div><div class="fchips fmore" id="fmore"' + (xOpen ? '' : ' hidden') + '>' + FD.filter(function (d) { return FP.indexOf(d[0]) < 0; }).map(fchip).join('') + '</div>' +
+      '<div id="fed"></div><div class="kgrid" id="kp"></div>' +
       '<section class="panel"><div class="ptabs" id="ptabs" role="tablist" aria-label="أقسام الدليل"></div><div id="tabbody"></div></section>';
     app.innerHTML = h;
 
@@ -1597,7 +1620,7 @@ main#app .nx-h h2{font-size:32px;margin:0}.nx-h p{margin:4px 0 0;color:var(--ink
         var LG = logoOf(f), lgo = LG ? '<img class="fc-logo" src="' + LG + '" alt="شعار ' + esc(L.nameEn(f) || L.nameAr(f)) + '">' : '';
         var ph = (!f.photo && LG) ? '<div class="fc-img lgbg">' + lgo + '</div>' : lgo + (f.photo ? '<img class="fc-img" loading="lazy" src="' + f.photo + '" alt="' + esc(L.nameAr(f) || L.nameEn(f)) + '">' : '<div class="fc-img ph" aria-hidden="true"><span>' + esc((L.nameEn(f) || L.nameAr(f) || '?').trim().charAt(0).toUpperCase()) + '</span></div>');
         return '<article class="fcard"><div class="fc-media">' + ph + '</div><div class="fc-top"><span class="fc-id" dir="ltr">' + id + '</span>' + (f.operating_status ? '<span class="fc-op">' + esc(f.operating_status) + '</span>' : '') + (own ? chip(st) : '') + '<label class="fc-cmp"><input type="checkbox" data-cmp="' + id + '"' + (cmp.indexOf(f.factory_id) >= 0 ? ' checked' : '') + '> قارن</label></div><h3>' + esc(L.nameAr(f) || L.nameEn(f)) + '</h3>' + (L.nameAr(f) && L.nameEn(f) ? '<p class="en" dir="ltr">' + esc(L.nameEn(f)) + '</p>' : '') +
-          '<div class="fc-comp" title="نسبة الحقول المعبّأة من 10 حقول أساسية. لا تعني التوثيق"><span>اكتمال الحقول</span><span class="fc-bar"><i style="width:' + comp(f) + '%"></i></span><b>' + comp(f) + '%</b></div><ul class="fc-m"><li><i>المدينة</i>' + esc(c ? c.city_ar : '—') + '</li><li><i>القطاع الأساسي</i>' + esc(sn) + '</li><li><i>القطاع الفرعي</i>' + (an ? esc(an) : '—') + '</li><li><i>مواقع التواصل</i><span class="fc-soc">' + cardLinks(f) + '</span></li></ul>' + (f.photo && f.photo_source ? '<p class="fc-cr">الصورة: ' + esc(f.photo_source) + '</p>' : '') + '<a class="fc-go" href="#f-' + id + '" data-go="f/' + id + '">عرض التفاصيل ‹</a>' + (adm ? ' <button type="button" class="sec fc-ed" data-fe="' + id + '">تعديل</button>' : '') + '</article>'; };
+          '<div class="fc-comp" title="نسبة الحقول المعبّأة من 10 حقول أساسية. لا تعني التوثيق"><span>اكتمال الحقول</span><span class="fc-bar"><i style="width:' + comp(f) + '%"></i></span><b>' + comp(f) + '%</b></div><ul class="fc-m"><li><i>المدينة</i>' + esc(c ? c.city_ar : '—') + '</li><li><i>القطاع الأساسي</i>' + esc(sn) + '</li>' + (an ? '<li><i>القطاع الفرعي</i>' + esc(an) + '</li>' : '') + (f.social || f.website ? '<li><i>مواقع التواصل</i><span class="fc-soc">' + cardLinks(f) + '</span></li>' : '') + '</ul>' + (f.photo && f.photo_source ? '<p class="fc-cr">الصورة: ' + esc(f.photo_source) + '</p>' : '') + '<a class="fc-go" href="#f-' + id + '" data-go="f/' + id + '">عرض التفاصيل ‹</a>' + (adm ? ' <button type="button" class="sec fc-ed" data-fe="' + id + '">تعديل</button>' : '') + '</article>'; };
       if (ST.view !== 'table') t.innerHTML = list.length ? '<div class="fcards">' + slice.map(cardH).join('') + '</div>' : '<div class="empty">لا توجد نتائج مطابقة.</div>'; else
       t.innerHTML = list.length ? '<div class="twrap"><table class="t wide"><thead><tr>' + cols.map(function (x) { return '<th scope="col" data-k="' + x[0] + '">' + x[1] + '</th>'; }).join('') + (adm ? '<th scope="col"></th>' : '') + '</tr></thead><tbody>' +
         slice.map(function (f) { return '<tr>' + cols.map(function (x) { return td(x[0], f); }).join('') + (adm ? '<td><button type="button" class="sec" data-fe="' + esc(f.factory_id) + '">تعديل</button></td>' : '') + '</tr>'; }).join('') + '</tbody></table></div>' : '<div class="empty">لا توجد نتائج مطابقة.</div>';
@@ -1620,7 +1643,7 @@ main#app .nx-h h2{font-size:32px;margin:0}.nx-h p{margin:4px 0 0;color:var(--ink
       var b = document.getElementById('tabbody');
       if (ST.tab === 'log') { b.innerHTML = logHtml(); return; } if (ST.tab === 'dup') { b.innerHTML = dupHtml(); return; }
       b.innerHTML = '<div class="tbar"><strong id="cnt">المصانع</strong><label class="srt"><span>الترتيب</span><select id="srt" data-sort="1"><option value="">الافتراضي</option><option value="name"' + (ST.sort === 'name' ? ' selected' : '') + '>الاسم</option><option value="city"' + (ST.sort === 'city' ? ' selected' : '') + '>المدينة</option><option value="upd"' + (ST.sort === 'upd' ? ' selected' : '') + '>الأحدث تحديثًا</option><option value="full"' + (ST.sort === 'full' ? ' selected' : '') + '>الأكثر اكتمالًا</option></select></label><div class="vtog" role="group" aria-label="طريقة العرض"><button type="button" data-view="cards" aria-pressed="' + (ST.view !== 'table') + '">▦ بطاقات</button><button type="button" data-view="table" aria-pressed="' + (ST.view === 'table') + '">☰ جدول</button></div><div class="acts"><span class="colwrap"><button type="button" id="colbtn" aria-expanded="false">▦ الأعمدة</button><div class="colmenu" id="colmenu" hidden>' +
-        DIRCOLS.filter(function (c) { return c[0] !== 'id' && (c[0] !== 'ver' || own); }).map(function (c) { return '<label><input type="checkbox" data-col="' + c[0] + '"' + (hid.indexOf(c[0]) < 0 ? ' checked' : '') + '> ' + c[1] + '</label>'; }).join('') + '</div></span><button type="button" class="pri" id="cpmail">✉ نسخ للإيميل</button><button type="button" id="cpimg">نسخ كصورة</button><button type="button" id="xl">↓ تنزيل Excel</button>' + (adm ? '<a class="abtn" href="#entry" data-go="entry">+ إضافة مصنع</a>' : '') + '</div></div><div id="tbl"></div><div class="pgr" id="pgr"></div>';
+        DIRCOLS.filter(function (c) { return c[0] !== 'id' && (c[0] !== 'ver' || own); }).map(function (c) { return '<label><input type="checkbox" data-col="' + c[0] + '"' + (hid.indexOf(c[0]) < 0 ? ' checked' : '') + '> ' + c[1] + '</label>'; }).join('') + '</div></span><button type="button" id="xl">↓ تنزيل Excel</button><details class="tmore"><summary>نسخ ▾</summary><div class="tmenu"><button type="button" id="cpmail">✉ نسخ للإيميل</button><button type="button" id="cpimg">نسخ كصورة</button></div></details>' + (adm ? '<a class="abtn" href="#entry" data-go="entry">+ إضافة مصنع</a>' : '') + '</div></div><div id="tbl"></div><div class="pgr" id="pgr"></div>';
       drawTable();
     }
     function cmpBar() {
@@ -1637,6 +1660,7 @@ main#app .nx-h h2{font-size:32px;margin:0}.nx-h p{margin:4px 0 0;color:var(--ink
       if ((b = q('[data-view]'))) { ST.view = b.getAttribute('data-view'); ST.pg = 1; drawBody(); return; }
       if ((b = q('[data-tab]'))) { ST.tab = b.getAttribute('data-tab'); drawTabs(); drawBody(); return; }
       if ((b = q('[data-pg]'))) { if (b.disabled) return; ST.pg = +b.getAttribute('data-pg'); drawTable(); return; }
+      if (q('#fmoreb')) { var fm = document.getElementById('fmore'); fm.hidden = !fm.hidden; T.closest('#fmoreb').setAttribute('aria-expanded', String(!fm.hidden)); T.closest('#fmoreb').textContent = fm.hidden ? 'المزيد من الفلاتر ▾' : 'فلاتر أقل ▴'; return; }
       if (q('#fclr')) { ST.f = {}; ST.seg = ''; ST.q = ''; ST.pg = 1; [].forEach.call(document.querySelectorAll('select[data-f]'), function (s) { s.value = ''; }); var fs = document.getElementById('fsearch'); if (fs) fs.value = ''; drawSeg(); drawTable(); return; }
       if (q('#colbtn')) { var m = document.getElementById('colmenu'); m.hidden = !m.hidden; document.getElementById('colbtn').setAttribute('aria-expanded', String(!m.hidden)); return; }
       if (q('#cpmail')) { var x = exportRows(listNow().slice(0, 200), ['cmp', 'soc']), th = 'style="background:#0B2A4A;color:#fff;padding:6px 10px;border:1px solid #DCE3EC;text-align:right"', tdd = 'style="padding:6px 10px;border:1px solid #DCE3EC;text-align:right"';
